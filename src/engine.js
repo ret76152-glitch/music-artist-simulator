@@ -29,7 +29,7 @@ function newGame(a,capital){
   return S;
 }
 // дополняет старые сохранения полями новых версий
-function migrate(s){s.fol.tw??=0;s.act.tw??=-99;s.apps.tw??=false;s.tw??={n:0,subs:0,gear:0,hist:[],live:null,don:0,sub:0,ads:0,peak:0,hours:0};return s}
+function migrate(s){s.fol.tw??=0;s.act.tw??=-99;s.apps.tw??=false;s.tw??={n:0,subs:0,gear:0,hist:[],live:null,don:0,sub:0,ads:0,peak:0,hours:0};s.job??=null;s.jobs??={n:0,earn:0,auto:true,cd:{}};s.gigs??={d:0,l:[]};return s}
 function news(i,t,own){S.news.unshift({d:S.day,i,t,o:own?1:0});if(S.news.length>70)S.news.length=70}
 function earn(n,cat,desc){n=Math.round(n);if(!n)return;S.money+=n;S.today.inc[cat]=(S.today.inc[cat]||0)+n;S.cat.inc[cat]=(S.cat.inc[cat]||0)+n;if(desc)logT(n,cat,desc)}
 function pay(n,cat,desc){n=Math.round(n);if(!n)return;S.money-=n;S.today.exp[cat]=(S.today.exp[cat]||0)+n;S.cat.exp[cat]=(S.cat.exp[cat]||0)+n;if(desc)logT(-n,cat,desc)}
@@ -50,7 +50,7 @@ function updateGeo(k){
   for(const c in COUNTRIES)S.geo[c]/=z;
 }
 /* ---------- музыка ---------- */
-function recordCost(o){let c=STUDIOS[o.studio].c+PRODUCERS[o.producer].c;const f=S.feats[o.feat];return c}
+function recordCost(o){let c=STUDIOS[o.studio].c+PRODUCERS[o.producer].c;return Math.round(c*(S.job?.id==='studio'?.8:1))}
 function expectQ(o){
   const P=PRODUCERS[o.producer];
   let q=6+skillAvg()*.34+STUDIOS[o.studio].q+P.q*(P.g.includes(o.genre)?1:.65)+eff('producer')*6+(o.genre===S.artist.genre?3:NEAR[S.artist.genre].includes(o.genre)?0:-4);
@@ -245,7 +245,6 @@ function fire(k){delete S.staff[k];return ok('Контракт с сотрудн
 const TRAIN={vocal:['Вокал','🎙️'],write:['Тексты','✍️'],stage:['Сцена','🕺']};
 const trainCost=k=>Math.round(250*Math.pow(1.062,S.skill[k])/50)*50;
 function train(k){const v=S.skill[k];if(v>=100)return no('Навык на максимуме');const c=trainCost(k),e=need(c,20);if(e)return e;pay(c,'train','Занятие: '+TRAIN[k][0]);S.energy-=20;const g=rnd(1,2)*(1-v/125);S.skill[k]=Math.min(100,v+g);return ok(`${TRAIN[k][0]} +${g.toFixed(1)}`)}
-function work(){if(S.pop>30)return no('С вашей известностью подработка уже не нужна');const e=need(-1e12,40);if(e)return e;S.energy-=40;const g=ri(900,1700);earn(g,'other','Подработка');return ok(`Смена закончена: +₴${g}`)}
 function rest(){if(S.day_n.rest)return no('Сегодня вы уже отдыхали');const c=Math.round(200+S.pop*40),e=need(c);if(e)return e;S.day_n.rest=1;pay(c,'life','Отдых');S.energy=Math.min(100,S.energy+30);return ok('Энергия +30')}
 const loanMax=()=>Math.round((8000+S.fans*1.2+S.tot.st*.004)/1000)*1000;
 function takeLoan(n){n=Math.round(n);if(S.loan>0)return no('Сначала погасите текущий кредит');if(!(n>0)||n>loanMax())return no('Банк не одобрит такую сумму');S.loan=Math.round(n*1.12);S.money+=n;logT(n,'other','Кредит в банке');return ok(`Получено ₴${money0(n)}. Вернуть: ₴${money0(S.loan)}`)}
@@ -407,7 +406,7 @@ function claim(id){const g=GOALS.find(x=>x[0]===id);if(!g||S.goals[id]||!g[2]())
 function pushHist(o){const s=x=>Object.values(x).reduce((a,b)=>a+b,0);S.hist.push({d:S.day,f:Math.round(S.fans),m:Math.round(S.money),i:Math.round(s(S.today.inc)),e:Math.round(s(S.today.exp)),s:Math.round(o.st),y:Math.round(o.yt),p:+S.pop.toFixed(1),a:['sp','am','sc'].map(k=>S.tracks.reduce((q,t)=>q+t.d[k],0)),fo:Math.round(folSum())});if(S.hist.length>365)S.hist.shift()}
 const folSum=()=>Object.values(S.fol).reduce((a,b)=>a+b,0);
 function nextDay(){
-  if(S.events.length)return false;if(S.tw.live)twEnd();const b={f:S.fans,fo:folSum(),p:S.pop,m:S.money,r:S.rep};
+  if(S.events.length)return false;if(S.tw.live)twEnd();jobDayEnd();const b={f:S.fans,fo:folSum(),p:S.pop,m:S.money,r:S.rep};
   S.carry=S.today;S.day++;S.today={inc:{},exp:{}};S.day_n={};S.energy=Math.min(100,S.energy+(S.energy<20?62:75));
   for(const r of S.releases)if(r.st==='sched'&&r.day<=S.day)dropRelease(r);
   for(const v of S.videos)if(v.st==='sched'&&v.day<=S.day){openVideo(v);news('🎬',`Состоялась премьера «${v.title}»`,1)}

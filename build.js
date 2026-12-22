@@ -1,5 +1,5 @@
 const fs=require('fs'),r=f=>fs.readFileSync('src/'+f,'utf8').replace(/\r/g,'');
-const js=['data.js','engine.js','audio.js','ui.js','apps.js','twitch.js'].map(r).join('\n').replace(/if\(typeof module.*\n/,'');
+const js=['data.js','engine.js','audio.js','ui.js','apps.js','jobs.js','twitch.js'].map(r).join('\n').replace(/if\(typeof module.*\n/,'');
 fs.writeFileSync('index.html',`<!DOCTYPE html>
 <html lang="ru">
 <head>
